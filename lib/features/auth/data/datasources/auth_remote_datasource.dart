@@ -1,0 +1,59 @@
+import 'package:dio/dio.dart';
+
+import '../dtos/auth_response_dto.dart';
+import '../dtos/login_request_dto.dart';
+import '../dtos/register_request_dto.dart';
+import '../dtos/user_dto.dart';
+
+/// Datasource astratto.
+/// Il repository dipende da questa interfaccia, non direttamente da Dio.
+abstract class AuthRemoteDataSource {
+  Future<AuthResponseDto> login(LoginRequestDto dto);
+
+  Future<AuthResponseDto> register(RegisterRequestDto dto);
+
+  Future<void> forgotPassword(String email);
+
+  Future<void> logout();
+
+  Future<UserDto> getCurrentUser();
+}
+
+/// Implementazione reale che usa Dio.
+/// Qui stanno gli endpoint REST del backend Node.js.
+class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
+  final Dio dio;
+
+  AuthRemoteDataSourceImpl({required this.dio});
+
+  @override
+  Future<AuthResponseDto> login(LoginRequestDto dto) async {
+    final response = await dio.post('/auth/login', data: dto.toJson());
+
+    return AuthResponseDto.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  @override
+  Future<AuthResponseDto> register(RegisterRequestDto dto) async {
+    final response = await dio.post('/auth/register', data: dto.toJson());
+
+    return AuthResponseDto.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> forgotPassword(String email) async {
+    await dio.post('/auth/forgot-password', data: {'email': email.trim()});
+  }
+
+  @override
+  Future<void> logout() async {
+    await dio.post('/auth/logout');
+  }
+
+  @override
+  Future<UserDto> getCurrentUser() async {
+    final response = await dio.get('/auth/me');
+
+    return UserDto.fromJson(response.data as Map<String, dynamic>);
+  }
+}
