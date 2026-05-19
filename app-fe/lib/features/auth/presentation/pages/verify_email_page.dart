@@ -40,8 +40,15 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
     final authState = ref.read(authControllerProvider);
 
     if (authState.session != null) {
-      final role = authState.session!.user.role.name;
-      context.go('/home/$role');
+      // Usiamo pendingRoleSlug (salvato durante la registrazione nel
+      // AuthRoleLocalStore e preservato in verifyEmailOtp) perché
+      // session.user.role non è affidabile: il datasource Clerk non conosce
+      // il ruolo applicativo e lo hardcoda sempre a 'owner'.
+      final roleSlug =
+          authState.pendingRoleSlug?.trim().isNotEmpty == true
+              ? authState.pendingRoleSlug!
+              : 'owner';
+      context.go('/home/$roleSlug');
       return;
     }
 

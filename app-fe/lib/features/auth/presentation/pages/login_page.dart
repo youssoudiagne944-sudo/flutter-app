@@ -53,19 +53,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
     final authState = ref.read(authControllerProvider);
 
-    if (authState.session != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Accesso effettuato correttamente.')),
-      );
+   if (authState.session != null) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Accesso effettuato correttamente.')),
+  );
 
-      /// Per ora mandiamo all'onboarding.
-      /// Quando le dashboard saranno pronte, qui possiamo fare redirect per ruolo.
-      final roleSlug = authState.pendingRoleSlug?.trim().isNotEmpty == true
-          ? authState.pendingRoleSlug!
-          : 'owner';
+  // pendingRoleSlug è letto da AuthRoleLocalStore (secure storage) durante
+  // il login, usando l'email come chiave. Viene salvato alla registrazione.
+  // Fallback a 'owner' solo se l'account non ha un ruolo salvato localmente.
+  final roleSlug = authState.pendingRoleSlug?.trim().isNotEmpty == true
+      ? authState.pendingRoleSlug!
+      : 'owner';
 
-      context.go('/home/$roleSlug');
-    }
+  context.go('/home/$roleSlug');
+}
 
     if (authState.errorMessage != null) {
       ScaffoldMessenger.of(

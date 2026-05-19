@@ -211,7 +211,6 @@ class DashboardStatData {
     required this.caption,
   });
 }
-
 class DashboardActivityData {
   final String title;
   final String subtitle;
@@ -222,4 +221,12 @@ class DashboardActivityData {
     required this.subtitle,
     required this.amount,
   });
+
+  factory DashboardActivityData.fromJson(Map<String, dynamic> json) {
+    return DashboardActivityData(
+      title: json['title'] as String,
+      subtitle: json['subtitle'] as String,
+      amount: json['amount'] as String,
+    );
+  }
 }
