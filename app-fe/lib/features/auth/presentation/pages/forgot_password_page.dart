@@ -23,12 +23,18 @@ class ForgotPasswordPage extends ConsumerStatefulWidget {
 class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+  final _codeController = TextEditingController();
+  final _newPasswordController = TextEditingController();
 
   bool _emailSent = false;
+  bool _resetCompleted = false;
+  bool _obscureNewPassword = true;
 
   @override
   void dispose() {
     _emailController.dispose();
+    _codeController.dispose();
+    _newPasswordController.dispose();
     super.dispose();
   }
 
@@ -60,6 +66,50 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     }
 
     if (authState.errorMessage != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(authState.errorMessage!)));
+    }
+  }
+
+  Future<void> _submitReset() async {
+    final code = _codeController.text.trim();
+    final newPassword = _newPasswordController.text;
+
+    if (code.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Inserisci il codice ricevuto via email.'),
+        ),
+      );
+      return;
+    }
+
+    final passwordError = AuthValidators.validatePassword(newPassword);
+    if (passwordError != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(passwordError)));
+      return;
+    }
+
+    await ref
+        .read(authControllerProvider.notifier)
+        .resetPassword(code: code, newPassword: newPassword);
+
+    if (!mounted) return;
+
+    final authState = ref.read(authControllerProvider);
+
+    if (authState.errorMessage == null) {
+      setState(() {
+        _resetCompleted = true;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password aggiornata con successo.')),
+      );
+    } else {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(authState.errorMessage!)));
@@ -102,9 +152,25 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                                 duration: const Duration(milliseconds: 260),
                                 switchInCurve: Curves.easeOutCubic,
                                 switchOutCurve: Curves.easeOutCubic,
-                                child: _emailSent
+                                child: _resetCompleted
                                     ? _SuccessContent(
                                         email: _emailController.text.trim(),
+                                        onBackToLogin: _goBackToLogin,
+                                      )
+                                    : _emailSent
+                                    ? _ResetPasswordContent(
+                                        codeController: _codeController,
+                                        passwordController:
+                                            _newPasswordController,
+                                        obscurePassword: _obscureNewPassword,
+                                        isLoading: authState.isLoading,
+                                        onTogglePassword: () {
+                                          setState(() {
+                                            _obscureNewPassword =
+                                                !_obscureNewPassword;
+                                          });
+                                        },
+                                        onSubmit: _submitReset,
                                         onBackToLogin: _goBackToLogin,
                                       )
                                     : Form(
@@ -130,7 +196,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                                             const SizedBox(height: 18),
 
                                             _GradientButton(
-                                              text: 'Invia link di recupero',
+                                              text: 'Invia codice di recupero',
                                               isLoading: authState.isLoading,
                                               onPressed: _submit,
                                             ),
@@ -140,7 +206,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                                             const _InfoStrip(
                                               icon: Icons.lock_reset_rounded,
                                               text:
-                                                  'Ti invieremo le istruzioni per reimpostare la password. Per ora il flusso usa il mock, poi verrà collegato all’endpoint reale.',
+                                                  'Ti invieremo un codice OTP via email. Nel passaggio successivo potrai scegliere una nuova password.',
                                             ),
 
                                             const SizedBox(height: 24),
@@ -177,6 +243,107 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ResetPasswordContent extends StatelessWidget {
+  final TextEditingController codeController;
+  final TextEditingController passwordController;
+  final bool obscurePassword;
+  final bool isLoading;
+  final VoidCallback onTogglePassword;
+  final VoidCallback onSubmit;
+  final VoidCallback onBackToLogin;
+
+  const _ResetPasswordContent({
+    required this.codeController,
+    required this.passwordController,
+    required this.obscurePassword,
+    required this.isLoading,
+    required this.onTogglePassword,
+    required this.onSubmit,
+    required this.onBackToLogin,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('reset-password-step'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _IntroBlock(
+          title: 'Codice ricevuto?',
+          subtitle:
+              'Inseriscilo qui sotto e scegli una nuova password sicura per rientrare nel tuo account.',
+        ),
+
+        const SizedBox(height: 26),
+
+        _AffyInput(
+          controller: codeController,
+          label: 'Codice di recupero',
+          icon: Icons.password_rounded,
+          keyboardType: TextInputType.number,
+          validator: (value) {
+            final cleaned = value?.trim() ?? '';
+            if (cleaned.isEmpty) {
+              return 'Inserisci il codice ricevuto via email.';
+            }
+            if (cleaned.length < 4) {
+              return 'Codice troppo corto.';
+            }
+            return null;
+          },
+        ),
+
+        const SizedBox(height: 16),
+
+        _AffyInput(
+          controller: passwordController,
+          label: 'Nuova password',
+          icon: Icons.lock_outline_rounded,
+          obscureText: obscurePassword,
+          validator: AuthValidators.validatePassword,
+          suffixIcon: IconButton(
+            onPressed: onTogglePassword,
+            icon: Icon(
+              obscurePassword
+                  ? Icons.visibility_off_rounded
+                  : Icons.visibility_rounded,
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 18),
+
+        _GradientButton(
+          text: 'Reimposta password',
+          isLoading: isLoading,
+          onPressed: onSubmit,
+        ),
+
+        const SizedBox(height: 22),
+
+        const _InfoStrip(
+          icon: Icons.verified_user_rounded,
+          text:
+              'Il codice è temporaneo. Se è scaduto, torna indietro e richiedine uno nuovo.',
+        ),
+
+        const SizedBox(height: 20),
+
+        Center(
+          child: TextButton.icon(
+            onPressed: isLoading ? null : onBackToLogin,
+            icon: const Icon(Icons.arrow_back_rounded),
+            label: const Text(
+              'Torna al login',
+              style: TextStyle(fontWeight: FontWeight.w900),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -262,7 +429,14 @@ class _ForgotHeader extends StatelessWidget {
 }
 
 class _IntroBlock extends StatelessWidget {
-  const _IntroBlock();
+  final String title;
+  final String subtitle;
+
+  const _IntroBlock({
+    this.title = 'Nessun problema, succede.',
+    this.subtitle =
+        'Inserisci l’email collegata al tuo account. Ti guideremo nel recupero in modo rapido e sicuro.',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -355,7 +529,9 @@ class _SuccessContent extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         const _ChecklistItem(text: 'Apri la mail ricevuta da Affyliate'),
-        const _ChecklistItem(text: 'Segui il link di recupero password'),
+        const _ChecklistItem(
+          text: 'Inserisci il codice OTP ricevuto via email',
+        ),
         const _ChecklistItem(text: 'Rientra nell’app con le nuove credenziali'),
         const SizedBox(height: 26),
         _GradientButton(
@@ -435,6 +611,8 @@ class _AffyInput extends StatelessWidget {
   final IconData icon;
   final TextInputType keyboardType;
   final String? Function(String?)? validator;
+  final bool obscureText;
+  final Widget? suffixIcon;
 
   const _AffyInput({
     required this.controller,
@@ -442,6 +620,8 @@ class _AffyInput extends StatelessWidget {
     required this.icon,
     this.keyboardType = TextInputType.text,
     this.validator,
+    this.obscureText = false,
+    this.suffixIcon,
   });
 
   @override
@@ -449,6 +629,7 @@ class _AffyInput extends StatelessWidget {
     return TextFormField(
       controller: controller,
       validator: validator,
+      obscureText: obscureText,
       keyboardType: keyboardType,
       textInputAction: TextInputAction.done,
       style: const TextStyle(
@@ -456,6 +637,7 @@ class _AffyInput extends StatelessWidget {
         fontWeight: FontWeight.w800,
       ),
       decoration: InputDecoration(
+        suffixIcon: suffixIcon,
         labelText: label,
         prefixIcon: Icon(icon),
         filled: true,

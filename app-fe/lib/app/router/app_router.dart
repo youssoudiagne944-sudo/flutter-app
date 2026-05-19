@@ -6,7 +6,9 @@ import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
+import '../../features/auth/presentation/pages/verify_email_page.dart';
 import '../../features/onboarding/presentation/pages/intro_page.dart';
+import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -23,6 +25,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/forgot-password',
         builder: (context, state) => const ForgotPasswordPage(),
       ),
+
+      GoRoute(
+        path: '/verify-email',
+        builder: (context, state) => const VerifyEmailPage(),
+      ),
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const _PlaceholderPage(
@@ -32,11 +39,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/home/:role',
-        builder: (context, state) {
-          final role = state.pathParameters['role'] ?? 'client';
-
-          return _PlaceholderPage(title: 'Home', message: 'Home ruolo: $role');
-        },
+        builder: (context, state) =>
+            DashboardPage(roleSlug: state.pathParameters['role'] ?? 'owner'),
       ),
     ],
   );

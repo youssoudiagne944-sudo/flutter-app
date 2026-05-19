@@ -25,8 +25,28 @@ class AuthValidators {
       return 'Inserisci la password.';
     }
 
-    if (password.length < 8) {
-      return 'La password deve contenere almeno 8 caratteri.';
+    if (password.length < 12) {
+      return 'Usa almeno 12 caratteri.';
+    }
+
+    if (!RegExp(r'[A-Z]').hasMatch(password)) {
+      return 'Aggiungi almeno una lettera maiuscola.';
+    }
+
+    if (!RegExp(r'[a-z]').hasMatch(password)) {
+      return 'Aggiungi almeno una lettera minuscola.';
+    }
+
+    if (!RegExp(r'[0-9]').hasMatch(password)) {
+      return 'Aggiungi almeno un numero.';
+    }
+
+    if (!RegExp(r'[!@#\$%^&*(),.?":{}|<>_\-+=/\[\]\;]').hasMatch(password)) {
+      return 'Aggiungi almeno un simbolo.';
+    }
+
+    if (password.contains(' ')) {
+      return 'Evita spazi nella password.';
     }
 
     return null;

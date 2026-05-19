@@ -10,21 +10,22 @@ import 'auth_remote_datasource.dart';
 class AuthClerkDataSource implements AuthRemoteDataSource {
   Auth? _auth;
 
-Future<Auth> _ensureInitialized() async {
-  if (_auth != null) return _auth!;
+  Future<Auth> _ensureInitialized() async {
+    if (_auth != null) return _auth!;
 
-  _auth = Auth(
-    config: AuthConfig(
-      publishableKey: 'pk_test_aG9wZWZ1bC1tb3JheS00Mi5jbGVyay5hY2NvdW50cy5kZXYk',
-      // ignore: invalid_use_of_visible_for_testing_member
-      persistor: Persistor.none, // ← niente file system, va bene per ora
-    ),
-  );
+    _auth = Auth(
+      config: AuthConfig(
+        publishableKey:
+            'pk_test_aG9wZWZ1bC1tb3JheS00Mi5jbGVyay5hY2NvdW50cy5kZXYk',
+        // ignore: invalid_use_of_visible_for_testing_member
+        persistor: Persistor.none, // ← niente file system, va bene per ora
+      ),
+    );
 
-  await _auth!.initialize();
-  debugPrint('[CLERK-AUTH] inizializzato ✓');
-  return _auth!;
-}
+    await _auth!.initialize();
+    debugPrint('[CLERK-AUTH] inizializzato ✓');
+    return _auth!;
+  }
 
   String _extractToken(Auth auth) {
     return auth.session?.lastActiveToken?.jwt ?? '';
@@ -35,7 +36,8 @@ Future<Auth> _ensureInitialized() async {
     required String token,
     required String fallbackEmail,
   }) {
-    final email = user.emailAddresses?.firstOrNull?.emailAddress ?? fallbackEmail;
+    final email =
+        user.emailAddresses?.firstOrNull?.emailAddress ?? fallbackEmail;
     final fullName = '${user.firstName ?? ''} ${user.lastName ?? ''}'.trim();
 
     return AuthResponseDto.fromJson({
@@ -58,19 +60,45 @@ Future<Auth> _ensureInitialized() async {
   Future<AuthResponseDto> login(LoginRequestDto dto) async {
     final auth = await _ensureInitialized();
 
-    await auth.attemptSignIn(
-      strategy: Strategy.password,
-      identifier: dto.email,
-      password: dto.password,
-    );
+    final email = dto.email.trim();
+    final password = dto.password;
+
+    debugPrint('[CLERK-AUTH] LOGIN START → $email');
+
+    // Se Clerk ha ancora uno stato precedente incompleto,
+    // lo ripuliamo prima del login reale.
+    if (!auth.isSignedIn && (auth.signIn != null || auth.signUp != null)) {
+      debugPrint('[CLERK-AUTH] Reset stato Clerk pendente prima del login...');
+      await auth.resetClient();
+    }
+
+    // STEP 1:
+    // Creo il tentativo di sign-in SOLO con l'email.
+    // Così Clerk genera il SignIn e passa allo stato needsFactor.
+    await auth.attemptSignIn(strategy: Strategy.password, identifier: email);
+
+    debugPrint('[CLERK-AUTH] LOGIN STEP 1 → status: ${auth.signIn?.status}');
+
+    // STEP 2:
+    // Ora invio la password sul SignIn già creato.
+    await auth.attemptSignIn(strategy: Strategy.password, password: password);
+
+    debugPrint('[CLERK-AUTH] LOGIN STEP 2 → status: ${auth.signIn?.status}');
 
     final user = auth.user;
-    if (user == null) throw Exception('Login fallito: nessun utente');
+
+    if (user == null) {
+      throw Exception(
+        'Login Clerk non completato. Stato corrente: ${auth.signIn?.status}',
+      );
+    }
+
+    debugPrint('[CLERK-AUTH] LOGIN OK ✓ userId: ${user.id}');
 
     return _buildDto(
       user: user,
       token: _extractToken(auth),
-      fallbackEmail: dto.email,
+      fallbackEmail: email,
     );
   }
 
@@ -82,7 +110,9 @@ Future<Auth> _ensureInitialized() async {
 
     final nameParts = dto.fullName.trim().split(' ');
     final firstName = nameParts.first;
-    final lastName = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : null;
+    final lastName = nameParts.length > 1
+        ? nameParts.sublist(1).join(' ')
+        : null;
 
     await auth.attemptSignUp(
       strategy: Strategy.password,
@@ -92,23 +122,29 @@ Future<Auth> _ensureInitialized() async {
       password: dto.password,
       passwordConfirmation: dto.password,
     );
-  final signUp = auth.signUp;
-  debugPrint('[CLERK-AUTH] signUp status: ${signUp?.status}');
-  debugPrint('[CLERK-AUTH] signUp missingFields: ${signUp?.missingFields}');
-  debugPrint('[CLERK-AUTH] signUp unverifiedFields: ${signUp?.unverifiedFields}');
-  debugPrint('[CLERK-AUTH] signUp verifications: ${signUp?.verifications}');
-  debugPrint('[CLERK-AUTH] sign-up avviato, OTP inviato ✓');
-// ← era: signUp?.unverifiedFields?.contains('email_address') == true
-if (signUp?.unverifiedFields.isNotEmpty == true) {
-  try {
-    debugPrint('[CLERK-AUTH] preparando verifica email...');
-    final result = await auth.attemptSignUp(strategy: Strategy.emailCode);
-    debugPrint('[CLERK-AUTH] result signUp status: ${result.signUp?.status}');
-    debugPrint('[CLERK-AUTH] verifications dopo: ${auth.signUp?.verifications}');
-  } catch (e) {
-    debugPrint('[CLERK-AUTH] ERRORE prepare: $e');
-  }
-}
+    final signUp = auth.signUp;
+    debugPrint('[CLERK-AUTH] signUp status: ${signUp?.status}');
+    debugPrint('[CLERK-AUTH] signUp missingFields: ${signUp?.missingFields}');
+    debugPrint(
+      '[CLERK-AUTH] signUp unverifiedFields: ${signUp?.unverifiedFields}',
+    );
+    debugPrint('[CLERK-AUTH] signUp verifications: ${signUp?.verifications}');
+    debugPrint('[CLERK-AUTH] sign-up avviato, OTP inviato ✓');
+    // ← era: signUp?.unverifiedFields?.contains('email_address') == true
+    if (signUp?.unverifiedFields.isNotEmpty == true) {
+      try {
+        debugPrint('[CLERK-AUTH] preparando verifica email...');
+        final result = await auth.attemptSignUp(strategy: Strategy.emailCode);
+        debugPrint(
+          '[CLERK-AUTH] result signUp status: ${result.signUp?.status}',
+        );
+        debugPrint(
+          '[CLERK-AUTH] verifications dopo: ${auth.signUp?.verifications}',
+        );
+      } catch (e) {
+        debugPrint('[CLERK-AUTH] ERRORE prepare: $e');
+      }
+    }
     return AuthResponseDto.fromJson({
       'accessToken': '',
       'refreshToken': '',
@@ -129,19 +165,12 @@ if (signUp?.unverifiedFields.isNotEmpty == true) {
   Future<AuthResponseDto> verifyEmailOtp({required String code}) async {
     final auth = await _ensureInitialized();
 
-    await auth.attemptSignUp(
-      strategy: Strategy.emailCode,
-      code: code,
-    );
+    await auth.attemptSignUp(strategy: Strategy.emailCode, code: code);
 
     final user = auth.user;
     if (user == null) throw Exception('Verifica OTP fallita');
 
-    return _buildDto(
-      user: user,
-      token: _extractToken(auth),
-      fallbackEmail: '',
-    );
+    return _buildDto(user: user, token: _extractToken(auth), fallbackEmail: '');
   }
 
   // ─── FORGOT PASSWORD ─────────────────────────────────────────────────────
@@ -149,9 +178,28 @@ if (signUp?.unverifiedFields.isNotEmpty == true) {
   @override
   Future<void> forgotPassword(String email) async {
     final auth = await _ensureInitialized();
+
+    // Step 1 Clerk:
+    // prepara il reset e invia il codice OTP all'email indicata.
     await auth.attemptSignIn(
       strategy: Strategy.resetPasswordEmailCode,
-      identifier: email,
+      identifier: email.trim(),
+    );
+  }
+
+  @override
+  Future<void> confirmPasswordReset({
+    required String code,
+    required String newPassword,
+  }) async {
+    final auth = await _ensureInitialized();
+
+    // Step 2 Clerk:
+    // verifica il codice ricevuto e imposta la nuova password.
+    await auth.attemptSignIn(
+      strategy: Strategy.resetPasswordEmailCode,
+      code: code.trim(),
+      password: newPassword,
     );
   }
 

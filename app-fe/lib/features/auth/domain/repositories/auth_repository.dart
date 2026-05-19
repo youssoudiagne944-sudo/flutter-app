@@ -10,6 +10,11 @@ abstract class AuthRepository {
   // --- già esistenti ---
   Future<AuthSession> login({required String email, required String password});
   Future<void> forgotPassword({required String email});
+
+  Future<void> confirmPasswordReset({
+    required String code,
+    required String newPassword,
+  });
   Future<void> logout();
   Future<AppUser?> getCurrentUser();
 
@@ -22,7 +27,5 @@ abstract class AuthRepository {
     required UserRole role,
   });
 
-  Future<AuthSession> verifyEmailOtp({
-    required String code,
-  });
+  Future<AuthSession> verifyEmailOtp({required String code});
 }

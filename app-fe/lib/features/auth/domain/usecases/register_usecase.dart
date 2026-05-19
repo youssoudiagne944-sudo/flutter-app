@@ -10,7 +10,8 @@ class RegisterUseCase {
 
   RegisterUseCase(this.repository);
 
-  Future<AuthPendingVerification> call({  // ← era Future<AuthSession>
+  Future<AuthPendingVerification> call({
+    // ← era Future<AuthSession>
     required String fullName,
     required String email,
     required String password,
@@ -20,7 +21,8 @@ class RegisterUseCase {
     return repository.register(
       fullName: fullName,
       email: email,
-      password: password,      phone: phone,
+      password: password,
+      phone: phone,
       role: role,
     );
   }

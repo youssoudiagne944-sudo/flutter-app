@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_brand.dart';
 import '../../../../core/utils/auth_validators.dart';
 import '../../domain/entities/app_user.dart';
+import '../../domain/entities/company_registration_payload.dart';
 import '../controllers/auth_controller.dart';
 
 /// Register page premium di Affyliate.
@@ -17,9 +18,9 @@ import '../controllers/auth_controller.dart';
 /// 4. Verifica identità + sicurezza
 ///
 /// Nota tecnica:
-/// oggi il backend non è ancora collegato, quindi la registrazione usa il mock.
-/// I dati completi sono già raccolti lato UI e pronti per essere inseriti
-/// nel DTO quando il backend ci darà il payload definitivo.
+/// Clerk gestisce l'autenticazione e l'invio OTP.
+/// I dati applicativi completi restano raccolti lato UI e saranno inviati
+/// al backend Affyliate quando collegheremo il payload definitivo.
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
 
@@ -51,9 +52,26 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   int _currentStep = 0;
   bool _obscurePassword = true;
   bool _documentVerificationSelected = false;
+  String? _serverPasswordError;
   UserRole _selectedRole = UserRole.owner;
 
   static const int _totalSteps = 4;
+
+  @override
+  void initState() {
+    super.initState();
+    _passwordController.addListener(_onPasswordChanged);
+  }
+
+  void _onPasswordChanged() {
+    // Aggiorna checklist live e rimuove eventuale errore server
+    // appena l'utente cambia password.
+    if (!mounted) return;
+
+    setState(() {
+      _serverPasswordError = null;
+    });
+  }
 
   @override
   void dispose() {
@@ -68,6 +86,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     _emailController.dispose();
     _phoneController.dispose();
 
+    _passwordController.removeListener(_onPasswordChanged);
     _passwordController.dispose();
 
     super.dispose();
@@ -123,33 +142,85 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 
   Future<void> _submit() async {
-  debugPrint('>>> _submit chiamato');
+    debugPrint('>>> _submit chiamato');
 
-  final businessValid = _businessFormKey.currentState?.validate() ?? false;
-  final referentValid = _referentFormKey.currentState?.validate() ?? false;
-  final securityValid = _securityFormKey.currentState?.validate() ?? false;
+    setState(() {
+      _serverPasswordError = null;
+    });
 
-  debugPrint('business: $businessValid | referent: $referentValid | security: $securityValid');
+    // Gli step precedenti sono già stati validati quando l'utente
+    // ha premuto Continua. Qui controlliamo solo lo step finale.
+    final securityValid = _securityFormKey.currentState?.validate() ?? false;
 
-  // TEMP TEST — da ripristinare prima del commit
-  // if (!businessValid || !referentValid || !securityValid) return;
-  // if (!_documentVerificationSelected) return;
+    debugPrint(
+      'security: $securityValid | document: $_documentVerificationSelected',
+    );
 
-  await ref
-      .read(authControllerProvider.notifier)
-      .register(
-        fullName: 'Mario Rossi',
-        email: 'federicoquestobatt@gmail.com', // ← metti una email reale a cui hai accesso
-        password: 'Affyliate#2026!Xq',
-        phone: '+393331234567',
-        role: _selectedRole,
+    if (!securityValid) return;
+
+    if (!_documentVerificationSelected) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Seleziona una modalità di verifica identità.'),
+        ),
       );
+      return;
+    }
 
-  if (!mounted) return;
-  final authState = ref.read(authControllerProvider);
-  debugPrint('pending: ${authState.pendingVerification?.emailAddress}');
-  debugPrint('error: ${authState.errorMessage}');
-}
+    await ref
+        .read(authControllerProvider.notifier)
+        .register(
+          fullName: _fullNameController.text.trim(),
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+          phone: _phoneController.text.trim(),
+          role: _selectedRole,
+          companyPayload: CompanyRegistrationPayload(
+            selectedRole: _selectedRole,
+            companyName: _companyNameController.text.trim(),
+            vatNumber: _vatNumberController.text.trim(),
+            companyFiscalCode: _companyFiscalCodeController.text.trim(),
+            pec: _pecController.text.trim(),
+            legalAddress: _legalAddressController.text.trim(),
+            fullName: _fullNameController.text.trim(),
+            referentRole: _referentRoleController.text.trim(),
+            email: _emailController.text.trim(),
+            phone: _phoneController.text.trim(),
+            documentVerificationSelected: _documentVerificationSelected,
+          ),
+        );
+
+    if (!mounted) return;
+
+    final authState = ref.read(authControllerProvider);
+
+    debugPrint('pending: ${authState.pendingVerification?.emailAddress}');
+    debugPrint('error: ${authState.errorMessage}');
+
+    if (authState.pendingVerification != null) {
+      context.go('/verify-email');
+      return;
+    }
+
+    final error = authState.errorMessage;
+    if (error != null) {
+      final lower = error.toLowerCase();
+
+      if (lower.contains('password') ||
+          lower.contains('compromessa') ||
+          lower.contains('violazioni')) {
+        setState(() {
+          _serverPasswordError = error;
+        });
+
+        return;
+      }
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -449,6 +520,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               icon: Icons.lock_outline_rounded,
               obscureText: _obscurePassword,
               validator: AuthValidators.validatePassword,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               suffixIcon: IconButton(
                 onPressed: () {
                   setState(() {
@@ -461,6 +533,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       : Icons.visibility_outlined,
                 ),
               ),
+            ),
+
+            const SizedBox(height: 12),
+
+            _PasswordSecurityPanel(
+              password: _passwordController.text,
+              serverError: _serverPasswordError,
             ),
 
             const SizedBox(height: 20),
@@ -867,6 +946,7 @@ class _AffyInput extends StatelessWidget {
   final bool obscureText;
   final Widget? suffixIcon;
   final String? Function(String?)? validator;
+  final AutovalidateMode? autovalidateMode;
 
   const _AffyInput({
     required this.controller,
@@ -877,6 +957,7 @@ class _AffyInput extends StatelessWidget {
     this.obscureText = false,
     this.suffixIcon,
     this.validator,
+    this.autovalidateMode,
   });
 
   @override
@@ -884,6 +965,7 @@ class _AffyInput extends StatelessWidget {
     return TextFormField(
       controller: controller,
       validator: validator,
+      autovalidateMode: autovalidateMode,
       keyboardType: keyboardType,
       obscureText: obscureText,
       textInputAction: TextInputAction.next,
@@ -911,6 +993,139 @@ class _AffyInput extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: AppBrand.primary, width: 1.6),
         ),
+      ),
+    );
+  }
+}
+
+class _PasswordSecurityPanel extends StatelessWidget {
+  final String password;
+  final String? serverError;
+
+  const _PasswordSecurityPanel({
+    required this.password,
+    required this.serverError,
+  });
+
+  bool get _hasMinLength => password.length >= 12;
+  bool get _hasUppercase => RegExp(r'[A-Z]').hasMatch(password);
+  bool get _hasLowercase => RegExp(r'[a-z]').hasMatch(password);
+  bool get _hasNumber => RegExp(r'[0-9]').hasMatch(password);
+  bool get _hasSymbol =>
+      RegExp(r'[!@#\$%^&*(),.?":{}|<>_\-+=/\[\]\\;]').hasMatch(password);
+  bool get _hasNoSpaces => !password.contains(' ');
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppBrand.surfaceSoft.withValues(alpha: 0.66),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: serverError != null
+              ? Colors.redAccent.withValues(alpha: 0.45)
+              : AppBrand.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Sicurezza password',
+            style: TextStyle(
+              color: AppBrand.textPrimary,
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _PasswordRuleRow(isValid: _hasMinLength, text: 'Almeno 12 caratteri'),
+          _PasswordRuleRow(
+            isValid: _hasUppercase,
+            text: 'Una lettera maiuscola',
+          ),
+          _PasswordRuleRow(
+            isValid: _hasLowercase,
+            text: 'Una lettera minuscola',
+          ),
+          _PasswordRuleRow(isValid: _hasNumber, text: 'Almeno un numero'),
+          _PasswordRuleRow(isValid: _hasSymbol, text: 'Almeno un simbolo'),
+          _PasswordRuleRow(isValid: _hasNoSpaces, text: 'Nessuno spazio'),
+          if (serverError != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.redAccent.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: Colors.redAccent.withValues(alpha: 0.22),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    color: Colors.redAccent,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      serverError!,
+                      style: const TextStyle(
+                        color: Colors.redAccent,
+                        fontSize: 12.5,
+                        height: 1.35,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PasswordRuleRow extends StatelessWidget {
+  final bool isValid;
+  final String text;
+
+  const _PasswordRuleRow({required this.isValid, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Row(
+        children: [
+          Icon(
+            isValid
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+            size: 17,
+            color: isValid ? Colors.teal : AppBrand.textSecondary,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: isValid ? AppBrand.textPrimary : AppBrand.textSecondary,
+                fontSize: 12.5,
+                fontWeight: isValid ? FontWeight.w800 : FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

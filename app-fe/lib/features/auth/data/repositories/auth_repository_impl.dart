@@ -33,33 +33,44 @@ class AuthRepositoryImpl implements AuthRepository {
     return session;
   }
 
+  @override
+  Future<AuthPendingVerification> register({
+    // ← era Future<AuthSession>
+    required String fullName,
+    required String email,
+    required String password,
+    required String phone,
+    required UserRole role,
+  }) async {
+    final dto = RegisterRequestDto(
+      fullName: fullName,
+      email: email,
+      password: password,
+      phone: phone,
+      role: role,
+    );
 
-@override
-Future<AuthPendingVerification> register({  // ← era Future<AuthSession>
-  required String fullName,
-  required String email,
-  required String password,
-  required String phone,
-  required UserRole role,
-}) async {
-  final dto = RegisterRequestDto(
-    fullName: fullName,
-    email: email,
-    password: password,
-    phone: phone,
-    role: role,
-  );
+    // Chiama il datasource ma NON salva token:
+    // l'utente non è ancora verificato, non ha una sessione attiva.
+    await remoteDataSource.register(dto);
 
-  // Chiama il datasource ma NON salva token:
-  // l'utente non è ancora verificato, non ha una sessione attiva.
-  await remoteDataSource.register(dto);
-
-  return AuthPendingVerification(emailAddress: email);
-}
+    return AuthPendingVerification(emailAddress: email);
+  }
 
   @override
   Future<void> forgotPassword({required String email}) {
     return remoteDataSource.forgotPassword(email);
+  }
+
+  @override
+  Future<void> confirmPasswordReset({
+    required String code,
+    required String newPassword,
+  }) {
+    return remoteDataSource.confirmPasswordReset(
+      code: code,
+      newPassword: newPassword,
+    );
   }
 
   @override
@@ -85,13 +96,14 @@ Future<AuthPendingVerification> register({  // ← era Future<AuthSession>
     await secureStorage.saveAccessToken(session.accessToken);
     await secureStorage.saveRefreshToken(session.refreshToken);
   }
+
   @override
-Future<AuthSession> verifyEmailOtp({required String code}) async {
-  final result = await remoteDataSource.verifyEmailOtp(code: code);
-  final session = result.toEntity();
+  Future<AuthSession> verifyEmailOtp({required String code}) async {
+    final result = await remoteDataSource.verifyEmailOtp(code: code);
+    final session = result.toEntity();
 
-  await _saveSession(session);
+    await _saveSession(session);
 
-  return session;
-}
+    return session;
+  }
 }

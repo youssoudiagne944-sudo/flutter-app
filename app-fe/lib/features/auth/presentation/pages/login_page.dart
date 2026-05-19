@@ -60,7 +60,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
       /// Per ora mandiamo all'onboarding.
       /// Quando le dashboard saranno pronte, qui possiamo fare redirect per ruolo.
-      context.go('/onboarding');
+      final roleSlug = authState.pendingRoleSlug?.trim().isNotEmpty == true
+          ? authState.pendingRoleSlug!
+          : 'owner';
+
+      context.go('/home/$roleSlug');
     }
 
     if (authState.errorMessage != null) {

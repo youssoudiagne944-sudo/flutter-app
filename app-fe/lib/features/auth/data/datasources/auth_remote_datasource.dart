@@ -14,6 +14,14 @@ abstract class AuthRemoteDataSource {
 
   Future<void> forgotPassword(String email);
 
+  /// Completa il reset password dopo l'invio del codice OTP.
+  /// In modalità Clerk usa resetPasswordEmailCode.
+  /// In modalità backend remoto verrà collegato all'endpoint reale.
+  Future<void> confirmPasswordReset({
+    required String code,
+    required String newPassword,
+  });
+
   Future<void> logout();
 
   Future<UserDto> getCurrentUser();
@@ -48,6 +56,19 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
+  Future<void> confirmPasswordReset({
+    required String code,
+    required String newPassword,
+  }) async {
+    // Endpoint provvisorio: quando il backend sarà pronto
+    // basterà allineare il path e il payload richiesto.
+    await dio.post(
+      '/auth/reset-password',
+      data: {'code': code.trim(), 'newPassword': newPassword},
+    );
+  }
+
+  @override
   Future<void> logout() async {
     await dio.post('/auth/logout');
   }
@@ -58,12 +79,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     return UserDto.fromJson(response.data as Map<String, dynamic>);
   }
+
   @override
-Future<AuthResponseDto> verifyEmailOtp({required String code}) async {
-  final response = await dio.post(
-    '/auth/verify-email',
-    data: {'code': code},
-  );
-  return AuthResponseDto.fromJson(response.data as Map<String, dynamic>);
-}
+  Future<AuthResponseDto> verifyEmailOtp({required String code}) async {
+    final response = await dio.post('/auth/verify-email', data: {'code': code});
+    return AuthResponseDto.fromJson(response.data as Map<String, dynamic>);
+  }
 }
