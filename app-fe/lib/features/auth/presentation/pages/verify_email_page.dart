@@ -44,10 +44,9 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
       // AuthRoleLocalStore e preservato in verifyEmailOtp) perché
       // session.user.role non è affidabile: il datasource Clerk non conosce
       // il ruolo applicativo e lo hardcoda sempre a 'owner'.
-      final roleSlug =
-          authState.pendingRoleSlug?.trim().isNotEmpty == true
-              ? authState.pendingRoleSlug!
-              : 'owner';
+      final roleSlug = authState.pendingRoleSlug?.trim().isNotEmpty == true
+          ? authState.pendingRoleSlug!
+          : 'owner';
       context.go('/home/$roleSlug');
       return;
     }

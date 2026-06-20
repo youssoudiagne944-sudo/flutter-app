@@ -25,8 +25,7 @@ class HostDashboardView extends ConsumerWidget {
     // Errore fatale — nessun dato disponibile.
     if (hostState.data == null) {
       return _HostErrorState(
-        message: hostState.errorMessage ??
-            'Impossibile caricare la dashboard.',
+        message: hostState.errorMessage ?? 'Impossibile caricare la dashboard.',
         onRetry: () => ref.read(hostControllerProvider.notifier).load(),
       );
     }
@@ -37,7 +36,6 @@ class HostDashboardView extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-
         // ── Balance card ───────────────────────────────────────────────────
         DashboardBalanceCard(data: dashboardData),
         const SizedBox(height: 18),

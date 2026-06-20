@@ -114,13 +114,33 @@ class _IntroPageState extends State<IntroPage> {
                         ),
                       ),
                       const Spacer(),
-                      TextButton(
-                        onPressed: _goToLogin,
-                        child: const Text(
-                          'Accedi',
-                          style: TextStyle(
-                            color: AppBrand.textSecondary,
-                            fontWeight: FontWeight.w900,
+                      GestureDetector(
+                        onTap: _goToLogin,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.64),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.88),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.06),
+                                blurRadius: 18,
+                                offset: const Offset(0, 9),
+                              ),
+                            ],
+                          ),
+                          child: const Text(
+                            'Accedi',
+                            style: TextStyle(
+                              color: AppBrand.textSecondary,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ),
                       ),
@@ -217,13 +237,31 @@ class _SlideCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 520),
-      padding: const EdgeInsets.all(22),
+      constraints: const BoxConstraints(minHeight: 500),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(AppBrand.radiusXl),
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.98),
+            const Color(0xFFF7F9FF).withValues(alpha: 0.96),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(34),
         border: Border.all(color: Colors.white.withValues(alpha: 0.88)),
-        boxShadow: AppBrand.softShadow,
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6257F6).withValues(alpha: 0.13),
+            blurRadius: 34,
+            offset: const Offset(0, 18),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.07),
+            blurRadius: 18,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
@@ -231,16 +269,18 @@ class _SlideCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _Badge(text: slide.badge),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             _VisualHero(icon: slide.icon, visualType: slide.visualType),
-            const SizedBox(height: 22),
+            const SizedBox(height: 14),
+            const _IntroSignalStrip(),
+            const SizedBox(height: 18),
             Text(
               slide.title,
               style: const TextStyle(
                 color: AppBrand.textPrimary,
                 fontWeight: FontWeight.w900,
-                fontSize: 31,
-                letterSpacing: -1.1,
+                fontSize: 29,
+                letterSpacing: -0.6,
                 height: 1.05,
               ),
             ),
@@ -256,7 +296,7 @@ class _SlideCard extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             _HighlightBox(text: slide.highlight),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             const _FeatureRow(
               icon: Icons.handshake_rounded,
               text: 'Collaborazioni interne tra aziende',
@@ -286,8 +326,9 @@ class _Badge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppBrand.primary.withValues(alpha: 0.10),
+        color: AppBrand.primary.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppBrand.primary.withValues(alpha: 0.10)),
       ),
       child: Text(
         text,
@@ -313,12 +354,22 @@ class _VisualHero extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(30),
       child: Container(
-        height: 186,
+        height: 202,
         width: double.infinity,
         decoration: BoxDecoration(
-          gradient: AppBrand.darkGradient,
+          gradient: const LinearGradient(
+            colors: [Color(0xFF0A1024), Color(0xFF30206F), Color(0xFF2F73F6)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
           borderRadius: BorderRadius.circular(30),
-          boxShadow: AppBrand.accentShadow,
+          boxShadow: [
+            BoxShadow(
+              color: AppBrand.primary.withValues(alpha: 0.22),
+              blurRadius: 26,
+              offset: const Offset(0, 13),
+            ),
+          ],
         ),
         child: Stack(
           children: [
@@ -553,6 +604,103 @@ class _VisualHero extends StatelessWidget {
           ],
         );
     }
+  }
+}
+
+class _IntroSignalStrip extends StatelessWidget {
+  const _IntroSignalStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: const [
+        Expanded(
+          child: _IntroSignalTile(
+            label: 'Partner',
+            value: 'AI',
+            icon: Icons.auto_awesome_rounded,
+          ),
+        ),
+        SizedBox(width: 8),
+        Expanded(
+          child: _IntroSignalTile(
+            label: 'QR',
+            value: 'Flow',
+            icon: Icons.qr_code_2_rounded,
+          ),
+        ),
+        SizedBox(width: 8),
+        Expanded(
+          child: _IntroSignalTile(
+            label: 'Payout',
+            value: 'Split',
+            icon: Icons.payments_rounded,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _IntroSignalTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+
+  const _IntroSignalTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 58,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0F4FF),
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: AppBrand.primary, size: 20),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppBrand.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppBrand.textSecondary,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -815,12 +963,18 @@ class _BottomPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(AppBrand.radiusLg),
+        color: Colors.white.withValues(alpha: 0.90),
+        borderRadius: BorderRadius.circular(30),
         border: Border.all(color: Colors.white.withValues(alpha: 0.82)),
-        boxShadow: AppBrand.softShadow,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 28,
+            offset: const Offset(0, 16),
+          ),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -842,9 +996,10 @@ class _BottomPanel extends StatelessWidget {
             onPressed: onLogin,
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 52),
-              side: const BorderSide(color: AppBrand.border),
+              backgroundColor: Colors.white.withValues(alpha: 0.72),
+              side: const BorderSide(color: Color(0xFFE2E8F0)),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
               ),
             ),
             child: const Text(

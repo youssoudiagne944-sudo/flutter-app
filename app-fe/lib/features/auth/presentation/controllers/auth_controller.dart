@@ -27,7 +27,7 @@ import '../../domain/usecases/verify_email_otp_usecase.dart';
 // ← era: const bool useMockAuth = true;
 enum AuthMode { mock, clerk, remote }
 
-const AuthMode currentAuthMode = AuthMode.clerk;
+const AuthMode currentAuthMode = AuthMode.mock;
 
 final secureStorageProvider = Provider<SecureStorage>((ref) {
   return SecureStorageImpl();
@@ -227,6 +227,10 @@ class AuthController extends StateNotifier<AuthState> {
       return 'La password non rispetta i requisiti di sicurezza.';
     }
 
+    if (raw.contains('already signed in')) {
+      return 'Sei già connesso. Esci dall’account prima di crearne uno nuovo.';
+    }
+
     if (raw.contains('form_identifier_exists') ||
         raw.contains('identifier_exists') ||
         raw.contains('already exists') ||
@@ -266,6 +270,16 @@ class AuthController extends StateNotifier<AuthState> {
     required UserRole role,
     required CompanyRegistrationPayload companyPayload,
   }) async {
+    // Clerk non consente un nuovo sign-up mentre esiste già
+    // una sessione autenticata attiva.
+    if (state.session != null) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage:
+            'Sei già connesso. Esci dall’account prima di crearne uno nuovo.',
+      );
+      return;
+    }
     state = state.copyWith(
       isLoading: true,
       errorMessage: null,
@@ -428,9 +442,17 @@ class AuthController extends StateNotifier<AuthState> {
   Future<void> logout() async {
     state = state.copyWith(isLoading: true, errorMessage: null);
 
-    await ref.read(logoutUseCaseProvider)();
-
-    state = const AuthState();
+    try {
+      await ref.read(logoutUseCaseProvider)();
+      debugPrint('[AUTH-LOGOUT] Logout Clerk completato ✓');
+    } catch (e, stack) {
+      debugPrint('[AUTH-LOGOUT-ERROR] $e');
+      debugPrint('[AUTH-LOGOUT-ERROR] $stack');
+    } finally {
+      // Anche se il provider remoto dovesse dare un errore,
+      // l'app non deve restare visivamente "loggata".
+      state = const AuthState();
+    }
   }
 }
 

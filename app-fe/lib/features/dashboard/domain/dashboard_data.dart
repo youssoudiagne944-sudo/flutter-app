@@ -211,6 +211,7 @@ class DashboardStatData {
     required this.caption,
   });
 }
+
 class DashboardActivityData {
   final String title;
   final String subtitle;

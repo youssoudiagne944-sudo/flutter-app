@@ -135,9 +135,7 @@ class _CreateQrSheetState extends State<_CreateQrSheet> {
 
     setState(() => _isLoading = true);
 
-    await widget.ref
-        .read(hostControllerProvider.notifier)
-        .createQrCode(label);
+    await widget.ref.read(hostControllerProvider.notifier).createQrCode(label);
 
     if (mounted) Navigator.of(context).pop();
   }
@@ -335,9 +333,7 @@ class _QrRow extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text(
           'Disattiva QR code',
           style: TextStyle(fontWeight: FontWeight.w900),

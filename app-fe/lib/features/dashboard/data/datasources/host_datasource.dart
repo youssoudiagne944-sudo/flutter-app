@@ -90,11 +90,10 @@ class HostRemoteDataSource implements HostDataSource {
     required String email,
     required SubordinateRole role,
   }) async {
-    final res = await dio.post('/api/host/subordinates', data: {
-      'fullName': fullName,
-      'email': email,
-      'role': role.name,
-    });
+    final res = await dio.post(
+      '/api/host/subordinates',
+      data: {'fullName': fullName, 'email': email, 'role': role.name},
+    );
     return HostSubordinate.fromJson(res.data as Map<String, dynamic>);
   }
 

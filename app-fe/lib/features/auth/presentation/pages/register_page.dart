@@ -33,12 +33,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _referentFormKey = GlobalKey<FormState>();
   final _securityFormKey = GlobalKey<FormState>();
 
-  /// Dati aziendali.
+  /// Dati attività — schema globale.
   final _companyNameController = TextEditingController();
-  final _vatNumberController = TextEditingController();
-  final _companyFiscalCodeController = TextEditingController();
-  final _pecController = TextEditingController();
-  final _legalAddressController = TextEditingController();
+  final _cityController = TextEditingController();
+  final _businessAddressController = TextEditingController();
+  final _businessPhoneController = TextEditingController();
+  final _businessEmailController = TextEditingController();
+  final _websiteController = TextEditingController();
+  final _taxIdController = TextEditingController();
 
   /// Dati referente.
   final _fullNameController = TextEditingController();
@@ -50,12 +52,57 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _passwordController = TextEditingController();
 
   int _currentStep = 0;
+  int _businessFlowStep = 0;
+
+  static const int _businessFlowTotalSteps = 5;
+
+  final ScrollController _registerScrollController = ScrollController();
   bool _obscurePassword = true;
   bool _documentVerificationSelected = false;
   String? _serverPasswordError;
   UserRole _selectedRole = UserRole.owner;
 
+  String _selectedCountryCode = 'IT';
+  String _selectedBusinessType = 'hotel';
+
   static const int _totalSteps = 4;
+
+  static const List<Map<String, String>> _countryOptions = [
+    {'code': 'IT', 'label': 'Italia'},
+    {'code': 'ES', 'label': 'Spagna'},
+    {'code': 'FR', 'label': 'Francia'},
+    {'code': 'DE', 'label': 'Germania'},
+    {'code': 'PT', 'label': 'Portogallo'},
+    {'code': 'GR', 'label': 'Grecia'},
+    {'code': 'NL', 'label': 'Paesi Bassi'},
+    {'code': 'GB', 'label': 'Regno Unito'},
+    {'code': 'US', 'label': 'Stati Uniti'},
+    {'code': 'OTHER', 'label': 'Altro Paese'},
+  ];
+
+  static const List<Map<String, String>> _businessTypeOptions = [
+    {'code': 'hotel', 'label': 'Hotel / struttura ricettiva'},
+    {'code': 'restaurant', 'label': 'Ristorante'},
+    {'code': 'bar_club', 'label': 'Bar / locale / club'},
+    {'code': 'tour_experience', 'label': 'Tour / esperienza'},
+    {'code': 'mobility', 'label': 'Noleggio / trasporti'},
+    {'code': 'wellness', 'label': 'Wellness / spa / palestra'},
+    {'code': 'retail', 'label': 'Retail / negozio'},
+    {'code': 'other', 'label': 'Altro'},
+  ];
+
+  static const Map<String, String> _taxIdLabels = {
+    'IT': 'Partita IVA',
+    'ES': 'NIF',
+    'FR': 'Numéro SIRET',
+    'DE': 'Steuernummer',
+    'PT': 'NIPC',
+    'GR': 'AFM / VAT number',
+    'NL': 'KVK / BTW-id',
+    'GB': 'Company Number',
+    'US': 'EIN',
+    'OTHER': 'Tax identification number',
+  };
 
   @override
   void initState() {
@@ -76,10 +123,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   @override
   void dispose() {
     _companyNameController.dispose();
-    _vatNumberController.dispose();
-    _companyFiscalCodeController.dispose();
-    _pecController.dispose();
-    _legalAddressController.dispose();
+    _cityController.dispose();
+    _businessAddressController.dispose();
+    _businessPhoneController.dispose();
+    _businessEmailController.dispose();
+    _websiteController.dispose();
+    _taxIdController.dispose();
 
     _fullNameController.dispose();
     _referentRoleController.dispose();
@@ -88,8 +137,21 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
     _passwordController.removeListener(_onPasswordChanged);
     _passwordController.dispose();
+    _registerScrollController.dispose();
 
     super.dispose();
+  }
+
+  void _scrollRegistrationToTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_registerScrollController.hasClients) return;
+
+      _registerScrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   bool _validateCurrentStep() {
@@ -123,6 +185,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   void _nextStep() {
     if (!_validateCurrentStep()) return;
 
+    // Step 2: wizard interno dei dati attività.
+    if (_currentStep == 1 && _businessFlowStep < _businessFlowTotalSteps - 1) {
+      setState(() {
+        _businessFlowStep++;
+      });
+
+      _scrollRegistrationToTop();
+      return;
+    }
+
     if (_currentStep == _totalSteps - 1) {
       _submit();
       return;
@@ -131,14 +203,28 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     setState(() {
       _currentStep++;
     });
+
+    _scrollRegistrationToTop();
   }
 
   void _previousStep() {
+    // Step 2: prima torniamo indietro nel wizard interno.
+    if (_currentStep == 1 && _businessFlowStep > 0) {
+      setState(() {
+        _businessFlowStep--;
+      });
+
+      _scrollRegistrationToTop();
+      return;
+    }
+
     if (_currentStep == 0) return;
 
     setState(() {
       _currentStep--;
     });
+
+    _scrollRegistrationToTop();
   }
 
   Future<void> _submit() async {
@@ -177,11 +263,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           role: _selectedRole,
           companyPayload: CompanyRegistrationPayload(
             selectedRole: _selectedRole,
-            companyName: _companyNameController.text.trim(),
-            vatNumber: _vatNumberController.text.trim(),
-            companyFiscalCode: _companyFiscalCodeController.text.trim(),
-            pec: _pecController.text.trim(),
-            legalAddress: _legalAddressController.text.trim(),
+            businessName: _companyNameController.text.trim(),
+            businessType: _selectedBusinessType,
+            countryCode: _selectedCountryCode,
+            city: _cityController.text.trim(),
+            address: _businessAddressController.text.trim(),
+            businessPhone: _businessPhoneController.text.trim(),
+            businessEmail: _businessEmailController.text.trim(),
+            website: _websiteController.text.trim(),
+            taxId: _taxIdController.text.trim(),
+            taxIdLabel: _taxIdLabelForSelectedCountry(),
             fullName: _fullNameController.text.trim(),
             referentRole: _referentRoleController.text.trim(),
             email: _emailController.text.trim(),
@@ -227,6 +318,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     final authState = ref.watch(authControllerProvider);
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       backgroundColor: AppBrand.background,
       body: SafeArea(
         child: Stack(
@@ -234,10 +326,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             const _AffyliateBackground(),
 
             CustomScrollView(
+              controller: _registerScrollController,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 120),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    22,
+                    20,
+                    160 + MediaQuery.of(context).viewInsets.bottom,
+                  ),
                   sliver: SliverToBoxAdapter(
                     child: Center(
                       child: ConstrainedBox(
@@ -287,7 +385,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             Positioned(
               left: 20,
               right: 20,
-              bottom: 18,
+              bottom: 18 + MediaQuery.of(context).viewInsets.bottom,
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
@@ -383,56 +481,210 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           children: [
             const _StepLabel(text: 'Step 2'),
             const SizedBox(height: 10),
-            const _StepTitle('Dati aziendali'),
+            const _StepTitle('Dati attività'),
             const SizedBox(height: 8),
             const _StepSubtitle(
-              'Questi dati servono per identificare l’attività e preparare contratti, partnership e verifica aziendale.',
+              'Compiliamo pochi dati per volta. Il form si adatta al Paese selezionato e resta più comodo da usare da smartphone.',
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 18),
 
-            _AffyInput(
-              controller: _companyNameController,
-              label: 'Ragione sociale',
-              icon: Icons.business_rounded,
-              validator: _required('Inserisci la ragione sociale.'),
-            ),
-            const SizedBox(height: 14),
-            _AffyInput(
-              controller: _vatNumberController,
-              label: 'Partita IVA',
-              icon: Icons.receipt_long_rounded,
-              keyboardType: TextInputType.number,
-              validator: _minLength(
-                min: 8,
-                message: 'Inserisci una Partita IVA valida.',
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: AppBrand.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: AppBrand.primary.withValues(alpha: 0.18),
+                ),
+              ),
+              child: Text(
+                'Sezione ${_businessFlowStep + 1} di $_businessFlowTotalSteps',
+                style: const TextStyle(
+                  color: AppBrand.primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
-            const SizedBox(height: 14),
-            _AffyInput(
-              controller: _companyFiscalCodeController,
-              label: 'Codice fiscale azienda',
-              icon: Icons.tag_rounded,
-              validator: _required('Inserisci il codice fiscale aziendale.'),
-            ),
-            const SizedBox(height: 14),
-            _AffyInput(
-              controller: _pecController,
-              label: 'PEC aziendale',
-              icon: Icons.mark_email_read_rounded,
-              keyboardType: TextInputType.emailAddress,
-              validator: AuthValidators.validateEmail,
-            ),
-            const SizedBox(height: 14),
-            _AffyInput(
-              controller: _legalAddressController,
-              label: 'Sede legale',
-              icon: Icons.location_on_outlined,
-              validator: _required('Inserisci la sede legale.'),
+
+            const SizedBox(height: 18),
+
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) {
+                final offsetAnimation = Tween<Offset>(
+                  begin: const Offset(0.08, 0),
+                  end: Offset.zero,
+                ).animate(animation);
+
+                return FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: offsetAnimation,
+                    child: child,
+                  ),
+                );
+              },
+              child: KeyedSubtree(
+                key: ValueKey(_businessFlowStep),
+                child: _businessFlowContent(),
+              ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Widget _businessFlowContent() {
+    switch (_businessFlowStep) {
+      case 0:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _AffyDropdown<String>(
+              value: _selectedCountryCode,
+              label: 'Paese di registrazione',
+              icon: Icons.public_rounded,
+              items: _countryOptions
+                  .map(
+                    (country) => DropdownMenuItem<String>(
+                      value: country['code'],
+                      child: Text(country['label']!),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value == null) return;
+
+                setState(() {
+                  _selectedCountryCode = value;
+                });
+              },
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Seleziona il Paese di registrazione.';
+                }
+
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+            _AffyDropdown<String>(
+              value: _selectedBusinessType,
+              label: 'Tipologia attività',
+              icon: Icons.category_outlined,
+              items: _businessTypeOptions
+                  .map(
+                    (type) => DropdownMenuItem<String>(
+                      value: type['code'],
+                      child: Text(type['label']!),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value == null) return;
+
+                setState(() {
+                  _selectedBusinessType = value;
+                });
+              },
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Seleziona la tipologia di attività.';
+                }
+
+                return null;
+              },
+            ),
+          ],
+        );
+
+      case 1:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _AffyInput(
+              controller: _companyNameController,
+              label: 'Nome attività',
+              icon: Icons.business_rounded,
+              validator: _required('Inserisci il nome dell’attività.'),
+            ),
+            const SizedBox(height: 14),
+            _AffyInput(
+              controller: _cityController,
+              label: 'Città',
+              icon: Icons.location_city_rounded,
+              validator: _required('Inserisci la città.'),
+            ),
+          ],
+        );
+
+      case 2:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _AffyInput(
+              controller: _businessAddressController,
+              label: 'Indirizzo attività',
+              icon: Icons.location_on_outlined,
+              validator: _required('Inserisci l’indirizzo dell’attività.'),
+            ),
+            const SizedBox(height: 14),
+            _AffyInput(
+              controller: _businessPhoneController,
+              label: 'Telefono attività',
+              icon: Icons.phone_outlined,
+              keyboardType: TextInputType.phone,
+              validator: AuthValidators.validatePhone,
+            ),
+          ],
+        );
+
+      case 3:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _AffyInput(
+              controller: _businessEmailController,
+              label: 'Email attività',
+              icon: Icons.mail_outline_rounded,
+              keyboardType: TextInputType.emailAddress,
+              validator: AuthValidators.validateEmail,
+            ),
+            const SizedBox(height: 14),
+            _AffyInput(
+              controller: _websiteController,
+              label: 'Sito web',
+              hint: 'Facoltativo',
+              icon: Icons.language_rounded,
+              keyboardType: TextInputType.url,
+            ),
+          ],
+        );
+
+      case 4:
+      default:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _AffyInput(
+              controller: _taxIdController,
+              label: _taxIdLabelForSelectedCountry(),
+              hint: 'Facoltativo nella V1',
+              icon: Icons.receipt_long_rounded,
+            ),
+            const SizedBox(height: 14),
+            const _InfoStrip(
+              icon: Icons.verified_user_outlined,
+              text:
+                  'Il dato fiscale resta facoltativo nella V1. Potrà essere usato nei contratti digitali e verificato in una fase successiva.',
+            ),
+          ],
+        );
+    }
   }
 
   Widget _referentStep() {
@@ -564,6 +816,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     );
   }
 
+  String _taxIdLabelForSelectedCountry() {
+    return _taxIdLabels[_selectedCountryCode] ??
+        _taxIdLabels['OTHER'] ??
+        'Tax identification number';
+  }
+
   String _roleLabel(UserRole role) {
     switch (role) {
       case UserRole.owner:
@@ -584,21 +842,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       final text = value?.trim() ?? '';
 
       if (text.isEmpty) {
-        return message;
-      }
-
-      return null;
-    };
-  }
-
-  String? Function(String?) _minLength({
-    required int min,
-    required String message,
-  }) {
-    return (value) {
-      final text = value?.trim() ?? '';
-
-      if (text.length < min) {
         return message;
       }
 
@@ -937,6 +1180,61 @@ class _RoleCard extends StatelessWidget {
   }
 }
 
+class _AffyDropdown<T> extends StatelessWidget {
+  final T value;
+  final String label;
+  final IconData icon;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?> onChanged;
+  final String? Function(T?)? validator;
+
+  const _AffyDropdown({
+    required this.value,
+    required this.label,
+    required this.icon,
+    required this.items,
+    required this.onChanged,
+    this.validator,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownButtonFormField<T>(
+      initialValue: value,
+      validator: validator,
+      items: items,
+      onChanged: onChanged,
+      icon: const Icon(Icons.keyboard_arrow_down_rounded),
+      style: const TextStyle(
+        color: AppBrand.textPrimary,
+        fontWeight: FontWeight.w700,
+      ),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        filled: true,
+        fillColor: AppBrand.surfaceSoft.withValues(alpha: 0.72),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 17,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AppBrand.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AppBrand.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AppBrand.primary, width: 1.6),
+        ),
+      ),
+    );
+  }
+}
+
 class _AffyInput extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -964,6 +1262,7 @@ class _AffyInput extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
+      scrollPadding: const EdgeInsets.only(bottom: 220),
       validator: validator,
       autovalidateMode: autovalidateMode,
       keyboardType: keyboardType,

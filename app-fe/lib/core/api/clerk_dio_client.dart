@@ -43,9 +43,9 @@ class ClerkDioClient {
         // Clerk accetta form-encoded per il sign-up
         contentType: 'application/x-www-form-urlencoded',
         headers: {
-  'Accept': 'application/json',
-  'Clerk-Publishable-Key': AppConstants.clerkPublishableKey,
-},
+          'Accept': 'application/json',
+          'Clerk-Publishable-Key': AppConstants.clerkPublishableKey,
+        },
       ),
     );
 

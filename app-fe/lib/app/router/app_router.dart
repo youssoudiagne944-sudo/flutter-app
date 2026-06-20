@@ -9,6 +9,7 @@ import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/verify_email_page.dart';
 import '../../features/onboarding/presentation/pages/intro_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../../features/dashboard/presentation/pages/workspace_feature_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -38,9 +39,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/home',
+        builder: (context, state) => const DashboardPage(),
+      ),
+      GoRoute(
         path: '/home/:role',
         builder: (context, state) =>
-            DashboardPage(roleSlug: state.pathParameters['role'] ?? 'owner'),
+            DashboardPage(roleSlug: state.pathParameters['role']),
+      ),
+      GoRoute(
+        path: '/workspace/:mode/:feature',
+        builder: (context, state) => WorkspaceFeaturePage(
+          modeSlug: state.pathParameters['mode'] ?? 'receiver',
+          featureSlug: state.pathParameters['feature'] ?? '',
+        ),
       ),
     ],
   );

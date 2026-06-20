@@ -47,7 +47,7 @@ class DashboardRoleShell extends StatelessWidget {
   Widget _buildRoleView(DashboardData data) {
     switch (role) {
       case DashboardRole.host:
-  return const HostDashboardView();
+        return const HostDashboardView();
       case DashboardRole.owner:
         return OwnerDashboardView(data: data);
       case DashboardRole.ambassador:

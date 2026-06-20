@@ -52,9 +52,7 @@ class HostSubordinatesSection extends ConsumerWidget {
           else if (subordinates.isEmpty)
             const _EmptyState(message: 'Nessun collaboratore aggiunto.')
           else
-            ...subordinates.map(
-              (sub) => _SubordinateRow(subordinate: sub),
-            ),
+            ...subordinates.map((sub) => _SubordinateRow(subordinate: sub)),
         ],
       ),
     );
@@ -132,19 +130,17 @@ class _AddSubordinateSheetState extends State<_AddSubordinateSheet> {
     final email = _emailController.text.trim();
 
     if (name.isEmpty || email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Compila tutti i campi.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Compila tutti i campi.')));
       return;
     }
 
     setState(() => _isLoading = true);
 
-    await widget.ref.read(hostControllerProvider.notifier).addSubordinate(
-          fullName: name,
-          email: email,
-          role: _selectedRole,
-        );
+    await widget.ref
+        .read(hostControllerProvider.notifier)
+        .addSubordinate(fullName: name, email: email, role: _selectedRole);
 
     if (mounted) Navigator.of(context).pop();
   }
@@ -199,7 +195,7 @@ class _AddSubordinateSheetState extends State<_AddSubordinateSheet> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<SubordinateRole>(
-              value: _selectedRole,
+              initialValue: _selectedRole,
               decoration: InputDecoration(
                 labelText: 'Ruolo',
                 prefixIcon: const Icon(Icons.badge_rounded),
@@ -208,10 +204,7 @@ class _AddSubordinateSheetState extends State<_AddSubordinateSheet> {
                 ),
               ),
               items: SubordinateRole.values.map((role) {
-                return DropdownMenuItem(
-                  value: role,
-                  child: Text(role.label),
-                );
+                return DropdownMenuItem(value: role, child: Text(role.label));
               }).toList(),
               onChanged: (value) {
                 if (value != null) setState(() => _selectedRole = value);
@@ -347,9 +340,7 @@ class _SubordinateRow extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text(
           'Rimuovi collaboratore',
           style: TextStyle(fontWeight: FontWeight.w900),

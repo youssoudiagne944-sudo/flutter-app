@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_brand.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../domain/dashboard_role.dart';
 
-class DashboardHeader extends StatelessWidget {
+class DashboardHeader extends ConsumerWidget {
   final DashboardRole role;
 
   const DashboardHeader({super.key, required this.role});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -83,8 +85,14 @@ class DashboardHeader extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         IconButton(
-          tooltip: 'Logout',
-          onPressed: () => context.go('/login'),
+          tooltip: 'Esci',
+          onPressed: () async {
+            await ref.read(authControllerProvider.notifier).logout();
+
+            if (!context.mounted) return;
+
+            context.go('/intro');
+          },
           icon: const Icon(Icons.logout_rounded),
           color: AppBrand.textPrimary,
         ),

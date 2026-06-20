@@ -53,12 +53,12 @@ class HostSubordinate {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'fullName': fullName,
-        'email': email,
-        'role': role.name,
-        'isActive': isActive,
-      };
+    'id': id,
+    'fullName': fullName,
+    'email': email,
+    'role': role.name,
+    'isActive': isActive,
+  };
 }
 
 // ─── QR CODE ──────────────────────────────────────────────────────────────────
@@ -89,12 +89,12 @@ class HostQrCode {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'label': label,
-        'url': url,
-        'isActive': isActive,
-        'scanCount': scanCount,
-      };
+    'id': id,
+    'label': label,
+    'url': url,
+    'isActive': isActive,
+    'scanCount': scanCount,
+  };
 }
 
 // ─── DATI COMPLETI HOST ───────────────────────────────────────────────────────

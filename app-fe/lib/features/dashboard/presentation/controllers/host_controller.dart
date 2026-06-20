@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:state_notifier/state_notifier.dart';
 
 import '../../data/datasources/host_datasource.dart';
 import '../../domain/host_data.dart';
@@ -21,11 +20,7 @@ class HostState {
   final HostExtendedData? data;
   final String? errorMessage;
 
-  const HostState({
-    this.isLoading = false,
-    this.data,
-    this.errorMessage,
-  });
+  const HostState({this.isLoading = false, this.data, this.errorMessage});
 
   HostState copyWith({
     bool? isLoading,
@@ -146,9 +141,7 @@ class HostController extends StateNotifier<HostState> {
       );
     } catch (e) {
       debugPrint('[HOST-CONTROLLER] errore createQrCode: $e');
-      state = state.copyWith(
-        errorMessage: 'Impossibile creare il QR code.',
-      );
+      state = state.copyWith(errorMessage: 'Impossibile creare il QR code.');
     }
   }
 
@@ -192,7 +185,8 @@ class HostController extends StateNotifier<HostState> {
 
 // ─── PROVIDER PRINCIPALE ──────────────────────────────────────────────────────
 
-final hostControllerProvider =
-    StateNotifierProvider<HostController, HostState>((ref) {
-  return HostController(ref.watch(hostDataSourceProvider));
-});
+final hostControllerProvider = StateNotifierProvider<HostController, HostState>(
+  (ref) {
+    return HostController(ref.watch(hostDataSourceProvider));
+  },
+);
